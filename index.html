@@ -1,0 +1,59 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { DataProvider } from './context/DataContext';
+
+import Login from './pages/Login';
+import TeacherDashboard from './pages/TeacherDashboard';
+import AdminDashboard from './pages/AdminDashboard';
+import './index.css';
+
+const ProtectedRoute = ({ children, allowedRole }) => {
+  const { currentUser } = useAuth();
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
+  if (allowedRole && currentUser.role !== allowedRole) {
+    return <Navigate to="/" replace />; // Redirect to default page or maybe unauthorized
+  }
+  return children;
+};
+
+const RoleBasedRedirect = () => {
+  const { currentUser } = useAuth();
+  if (!currentUser) return <Navigate to="/login" replace />;
+  if (currentUser.role === 'admin') return <Navigate to="/admin" replace />;
+  if (currentUser.role === 'teacher') return <Navigate to="/teacher" replace />;
+  return <Navigate to="/login" replace />;
+};
+
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <DataProvider>
+          <div className="app-container">
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/" element={<RoleBasedRedirect />} />
+              
+              <Route path="/teacher/*" element={
+                <ProtectedRoute allowedRole="teacher">
+                  <TeacherDashboard />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="/admin/*" element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminDashboard />
+                </ProtectedRoute>
+              } />
+            </Routes>
+          </div>
+        </DataProvider>
+      </AuthProvider>
+    </Router>
+  );
+}
+
+export default App;
